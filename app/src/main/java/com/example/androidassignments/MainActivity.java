@@ -5,12 +5,19 @@ import android.util.Log;
 import android.content.Intent;
 import android.widget.Button;
 import android.widget.Toast;
+import android.widget.Spinner;
+import android.widget.ArrayAdapter;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.io.IOException;
+import java.util.ArrayList;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -48,13 +55,76 @@ public class MainActivity extends AppCompatActivity {
             startActivity(intent);
         });
 
-        // Assignment 2 Part 4: Open TestToolbar
         Button testToolbarButton =
                 findViewById(R.id.testToolbarButton);
 
         testToolbarButton.setOnClickListener(v -> {
             Intent intent = new Intent(
                     MainActivity.this, TestToolbar.class);
+            startActivity(intent);
+        });
+
+        // Assignment 3 Part 2: Canadian city selection
+        Spinner citySpinner = findViewById(R.id.citySpinner);
+
+        ArrayList<String> cities = new ArrayList<>();
+
+        // Load Canadian locations from the OpenWeatherMap dataset
+        try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(
+                        getAssets().open("canadian_cities.txt"),
+                        "UTF-8"))) {
+
+            String line;
+
+            while ((line = reader.readLine()) != null) {
+                if (!line.trim().isEmpty()) {
+                    cities.add(line.trim());
+                }
+            }
+
+        } catch (IOException e) {
+            Log.e(TAG, "Unable to load Canadian cities", e);
+        }
+
+        // Fallback if the city file cannot be loaded
+        if (cities.isEmpty()) {
+            cities.add("Ottawa");
+        }
+
+        Log.i(TAG, "Canadian cities loaded: " + cities.size());
+
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(
+                this,
+                android.R.layout.simple_spinner_item,
+                cities
+        );
+
+        adapter.setDropDownViewResource(
+                android.R.layout.simple_spinner_dropdown_item);
+
+        citySpinner.setAdapter(adapter);
+
+        // Select Ottawa by default
+        int ottawaIndex = cities.indexOf("Ottawa");
+
+        if (ottawaIndex >= 0) {
+            citySpinner.setSelection(ottawaIndex);
+        }
+
+        // Launch WeatherForecast with the selected city
+        Button weatherForecastButton =
+                findViewById(R.id.weatherForecastButton);
+
+        weatherForecastButton.setOnClickListener(v -> {
+            String city = citySpinner.getSelectedItem().toString();
+
+            Log.i(TAG, "Selected weather city: " + city);
+
+            Intent intent = new Intent(
+                    MainActivity.this, WeatherForecast.class);
+
+            intent.putExtra("city", city);
             startActivity(intent);
         });
     }
